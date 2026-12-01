@@ -1,7 +1,7 @@
 package uk.ac.westminster.products_api;
 
-
 import org.springframework.stereotype.Service;
+import uk.ac.westminster.products_api.repository.ProductRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,63 +9,42 @@ import java.util.List;
 @Service
 public class ProductService {
 
-    private final List<Product> products = new ArrayList<>();
+    // The interface, never the implementation (Dependency Inversion).
+    private final ProductRepository repository;
 
-    public ProductService() {
-
-        products.add(
-                new DigitalProduct(
-                        1L,
-                        "E-book",
-                        9.99,
-                        "/dl/1",
-                        4.2
-                )
-        );
-
-        products.add(
-                new PhysicalProduct(
-                        2L,
-                        "Mug",
-                        8.50,
-                        0.35,
-                        "10 x 8 x 8 cm"
-                )
-        );
+    // No @Autowired: one constructor, so Spring uses it automatically.
+    public ProductService(ProductRepository repository) {
+        this.repository = repository;
     }
 
     // Return all products.
     public List<Product> getAllProducts() {
-        return products;
+        return repository.findAll();
     }
 
-    // Find a product using its ID.
+    // Find a product using its ID - 404 instead of null when it does not exist.
     public Product getProductById(Long id) {
-
-        for (Product product : products) {
-            if (product.getId().equals(id)) {
-                return product;
-            }
-        }
-
-        return null;
+        return repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
-    // Add a new product.
+    // Add a new product - the repository assigns the id.
     public Product addProduct(Product product) {
-        products.add(product);
-        return product;
+        return repository.save(product);
     }
 
-    // Return the summary of every product.
+    // Delete a product - throws 404 if it is not there.
+    public void deleteProduct(Long id) {
+        getProductById(id);
+        repository.delete(id);
+    }
+
+    // Business logic stays in the service: build the summary of every product.
     public List<String> getAllSummaries() {
-
         List<String> summaries = new ArrayList<>();
-
-        for (Product p : products) {
+        for (Product p : repository.findAll()) {
             summaries.add(p.getSummary());
         }
-
         return summaries;
     }
 }
