@@ -1,0 +1,7 @@
+# Testing Notes — Tutorial 8
+
+**(a) What I tested and why:** `DigitalProductTest` checks the price rule (a negative price is rejected) and the Discountable rule at both of its boundaries (0, 0.20 accepted; -0.01, 0.21 rejected, and the price stays 9.99 after a rejected discount). `ProductServiceTest` has a success test and a failure test for each service method, `InMemoryProductRepositoryTest` checks save, findById and delete on the real storage, and `ProductControllerTest` checks that `GET /products/99` returns 404. Three of these tests found real bugs: `setPrice` accepted negative prices, and `DigitalProduct.applyDiscount` accepted 0.21 and -0.01, so I added the missing checks.
+
+**(b) Why the repository is mocked:** In `ProductServiceTest` the `ProductRepository` is a Mockito `@Mock`, so a failing test points at a business rule in `ProductService` (for example `ProductNotFoundException` not being thrown, or `verify(repository, never()).delete(any())` catching a delete of a missing product), never at storage. The storage itself is tested separately in `InMemoryProductRepositoryTest`.
+
+**(c) What coverage showed:** `mvnw.cmd test` runs 21 tests with BUILD SUCCESS. Line coverage is 100% for `ProductService`, `InMemoryProductRepository` and `GlobalExceptionHandler`, but only 44% for `ProductController` (POST, DELETE and `/products/summaries` have no web test yet) and 32% for `PhysicalProduct`, whose discount rule has no tests of its own.
